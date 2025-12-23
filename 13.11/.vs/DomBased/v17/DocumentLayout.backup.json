@@ -1,0 +1,56 @@
+{
+  "Version": 1,
+  "WorkspaceRootPath": "C:\\Users\\Public\\Magic\\WPF\\13.11_3\\",
+  "Documents": [
+    {
+      "AbsoluteMoniker": "D:0:0:{E2D02DF1-A7C0-40F7-AC13-270B09EF0803}|DomBased\\DomBased.csproj|c:\\users\\public\\magic\\wpf\\13.11_3\\dombased\\mainwindow.xaml.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{E2D02DF1-A7C0-40F7-AC13-270B09EF0803}|DomBased\\DomBased.csproj|solutionrelative:dombased\\mainwindow.xaml.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{E2D02DF1-A7C0-40F7-AC13-270B09EF0803}|DomBased\\DomBased.csproj|c:\\users\\public\\magic\\wpf\\13.11_3\\dombased\\mainwindow.xaml||{F11ACC28-31D1-4C80-A34B-F4E09D3D753C}",
+      "RelativeMoniker": "D:0:0:{E2D02DF1-A7C0-40F7-AC13-270B09EF0803}|DomBased\\DomBased.csproj|solutionrelative:dombased\\mainwindow.xaml||{F11ACC28-31D1-4C80-A34B-F4E09D3D753C}"
+    }
+  ],
+  "DocumentGroupContainers": [
+    {
+      "Orientation": 0,
+      "VerticalTabListWidth": 256,
+      "DocumentGroups": [
+        {
+          "DockedWidth": 200,
+          "SelectedChildIndex": 2,
+          "Children": [
+            {
+              "$type": "Bookmark",
+              "Name": "ST:0:0:{1c4feeaa-4718-4aa9-859d-94ce25d182ba}"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "MainWindow.xaml",
+              "DocumentMoniker": "C:\\Users\\Public\\Magic\\WPF\\13.11_3\\DomBased\\MainWindow.xaml",
+              "RelativeDocumentMoniker": "DomBased\\MainWindow.xaml",
+              "ToolTip": "C:\\Users\\Public\\Magic\\WPF\\13.11_3\\DomBased\\MainWindow.xaml",
+              "RelativeToolTip": "DomBased\\MainWindow.xaml",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.003549|",
+              "WhenOpened": "2025-11-15T02:25:33.848Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "MainWindow.xaml.cs",
+              "DocumentMoniker": "C:\\Users\\Public\\Magic\\WPF\\13.11_3\\DomBased\\MainWindow.xaml.cs",
+              "RelativeDocumentMoniker": "DomBased\\MainWindow.xaml.cs",
+              "ToolTip": "C:\\Users\\Public\\Magic\\WPF\\13.11_3\\DomBased\\MainWindow.xaml.cs",
+              "RelativeToolTip": "DomBased\\MainWindow.xaml.cs",
+              "ViewState": "AgIAAI4AAAAAAAAAAAAmwLAAAAABAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-11-15T02:25:32.481Z",
+              "EditorCaption": ""
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

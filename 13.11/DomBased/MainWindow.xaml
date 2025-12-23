@@ -1,0 +1,645 @@
+﻿<Window x:Class="DomBased.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d"
+        Title="Анализ DOM-based XSS Уязвимостей" 
+        Height="750" Width="1100"
+        WindowStartupLocation="CenterScreen"
+        Background="#F8F7FC">
+
+    <Window.Resources>
+        <!-- Стиль для анимированных кнопок -->
+        <Style x:Key="AnimatedButton" TargetType="Button">
+            <Setter Property="Background" Value="#8B5FBF"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="15,8"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="border" 
+                                Background="{TemplateBinding Background}" 
+                                CornerRadius="4"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="#6B46A5"/>
+                                <Setter TargetName="border" Property="RenderTransform">
+                                    <Setter.Value>
+                                        <ScaleTransform ScaleX="1.05" ScaleY="1.05"/>
+                                    </Setter.Value>
+                                </Setter>
+                            </Trigger>
+                            <EventTrigger RoutedEvent="Button.Click">
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <ColorAnimationUsingKeyFrames Storyboard.TargetProperty="(Button.Background).(SolidColorBrush.Color)">
+                                            <DiscreteColorKeyFrame KeyTime="0:0:0.1" Value="#5A378C"/>
+                                        </ColorAnimationUsingKeyFrames>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </EventTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Стиль для кнопок действий -->
+        <Style x:Key="ActionButton" TargetType="Button">
+            <Setter Property="Background" Value="#9C6FCF"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="12,6"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+
+        <Style x:Key="StopButton" TargetType="Button">
+            <Setter Property="Background" Value="#D4AF37"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="12,6"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+
+        <Style x:Key="ResetButton" TargetType="Button">
+            <Setter Property="Background" Value="#B8B8B8"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="12,6"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+
+        <Style x:Key="TabItemStyle" TargetType="TabItem">
+            <Setter Property="Background" Value="#F0EDF5"/>
+            <Setter Property="Foreground" Value="#5D4E75"/>
+            <Setter Property="BorderBrush" Value="#E0DAEB"/>
+            <Setter Property="Padding" Value="15,10"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Style.Triggers>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="#8B5FBF"/>
+                    <Setter Property="Foreground" Value="White"/>
+                </Trigger>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#9C6FCF"/>
+                    <Setter Property="Foreground" Value="White"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Анимация для демонстрации XSS -->
+        <Storyboard x:Key="XssAttackAnimation" x:Shared="False">
+            <ColorAnimationUsingKeyFrames Storyboard.TargetProperty="(Border.Background).(SolidColorBrush.Color)">
+                <DiscreteColorKeyFrame KeyTime="0:0:0.5" Value="#FFB8D4"/>
+                <DiscreteColorKeyFrame KeyTime="0:0:1.0" Value="#F0EDF5"/>
+                <DiscreteColorKeyFrame KeyTime="0:0:1.5" Value="#FFB8D4"/>
+                <DiscreteColorKeyFrame KeyTime="0:0:2.0" Value="#F0EDF5"/>
+            </ColorAnimationUsingKeyFrames>
+        </Storyboard>
+
+        <!-- Анимация для успешной защиты -->
+        <Storyboard x:Key="ProtectionSuccessAnimation" x:Shared="False">
+            <ColorAnimationUsingKeyFrames Storyboard.TargetProperty="(Border.Background).(SolidColorBrush.Color)">
+                <DiscreteColorKeyFrame KeyTime="0:0:0.3" Value="#C8F7C5"/>
+                <DiscreteColorKeyFrame KeyTime="0:0:0.6" Value="#F0EDF5"/>
+                <DiscreteColorKeyFrame KeyTime="0:0:0.9" Value="#C8F7C5"/>
+                <DiscreteColorKeyFrame KeyTime="0:0:1.2" Value="#F0EDF5"/>
+            </ColorAnimationUsingKeyFrames>
+        </Storyboard>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <Border Grid.Row="0" Background="#8B5FBF" Padding="20,15">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <TextBlock Grid.Column="0" Text="🛡️" FontSize="28" VerticalAlignment="Center" Margin="0,0,15,0" Foreground="White"/>
+                <StackPanel Grid.Column="1">
+                    <TextBlock Text="АНАЛИЗ DOM-BASED XSS УЯЗВИМОСТЕЙ" 
+                               FontSize="18" 
+                               FontWeight="Bold" 
+                               Foreground="White"/>
+                    <TextBlock Text="Клиентская безопасность веб-приложений" 
+                               FontSize="12" 
+                               Foreground="#F0E6FF" 
+                               Margin="0,2,0,0"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2" Orientation="Horizontal">
+                    <Button Content="📊 Генерировать отчёт" Style="{StaticResource AnimatedButton}" Margin="5,0"/>
+                    <Button Content="🔒 Экспорт PDF" Style="{StaticResource AnimatedButton}" Margin="5,0"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Main Content -->
+        <TabControl Grid.Row="1" 
+                    Background="White" 
+                    BorderThickness="0"
+                    Margin="10">
+
+            <!-- Теоретический анализ -->
+            <TabItem Header="📚 Теория DOM-based XSS" Style="{StaticResource TabItemStyle}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="20">
+                        <TextBlock Text="DOM-based Cross-Site Scripting" 
+                                   FontSize="24" 
+                                   FontWeight="Bold" 
+                                   Foreground="#8B5FBF"
+                                   Margin="0,0,0,15"/>
+
+                        <Border Background="#F0EDF5" CornerRadius="8" Padding="15" Margin="0,0,0,15" BorderBrush="#E0DAEB" BorderThickness="1">
+                            <StackPanel>
+                                <TextBlock Text="Ключевые отличия от других типов XSS:" 
+                                           FontWeight="Bold" 
+                                           Foreground="#5D4E75"
+                                           Margin="0,0,0,10"/>
+                                <StackPanel Margin="10,0,0,0">
+                                    <TextBlock Text="• Уязвимость существует только на стороне клиента" Foreground="#5D4E75"/>
+                                    <TextBlock Text="• Сервер не участвует в инъекции — данные никогда не покидают браузер" Foreground="#5D4E75"/>
+                                    <TextBlock Text="• Обнаружение требует анализа клиентского JavaScript-кода" Foreground="#5D4E75"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <Grid Margin="0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Sources -->
+                            <Border Grid.Column="0" Background="#F0EDF5" CornerRadius="8" Padding="15" Margin="0,0,5,0" BorderBrush="#E0DAEB" BorderThickness="1">
+                                <StackPanel>
+                                    <TextBlock Text="📥 Источники (Sources)" 
+                                               FontWeight="Bold" 
+                                               Foreground="#7A5BA6"
+                                               Margin="0,0,0,10"/>
+                                    <TextBlock Text="location.href" Foreground="#5D4E75" FontFamily="Consolas"/>
+                                    <TextBlock Text="location.search" Foreground="#5D4E75" FontFamily="Consolas"/>
+                                    <TextBlock Text="document.referrer" Foreground="#5D4E75" FontFamily="Consolas"/>
+                                    <TextBlock Text="window.name" Foreground="#5D4E75" FontFamily="Consolas"/>
+                                    <TextBlock Text="postMessage" Foreground="#5D4E75" FontFamily="Consolas"/>
+                                    <TextBlock Text="URL fragment (#)" Foreground="#5D4E75" FontFamily="Consolas"/>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Sinks -->
+                            <Border Grid.Column="1" Background="#F0EDF5" CornerRadius="8" Padding="15" Margin="5,0,0,0" BorderBrush="#E0DAEB" BorderThickness="1">
+                                <StackPanel>
+                                    <TextBlock Text="📤 Приёмники (Sinks)" 
+                                               FontWeight="Bold" 
+                                               Foreground="#9C6FCF"
+                                               Margin="0,0,0,10"/>
+                                    <TextBlock Text="innerHTML" Foreground="#5D4E75" FontFamily="Consolas"/>
+                                    <TextBlock Text="document.write()" Foreground="#5D4E75" FontFamily="Consolas"/>
+                                    <TextBlock Text="eval()" Foreground="#5D4E75" FontFamily="Consolas"/>
+                                    <TextBlock Text="setTimeout()" Foreground="#5D4E75" FontFamily="Consolas"/>
+                                    <TextBlock Text="location.href" Foreground="#5D4E75" FontFamily="Consolas"/>
+                                    <TextBlock Text="jQuery(html)" Foreground="#5D4E75" FontFamily="Consolas"/>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <!-- Демонстрация работы приемников -->
+                        <Border Background="#F8F7FC" CornerRadius="8" Padding="15" Margin="0,15,0,0" BorderBrush="#E0DAEB" BorderThickness="1">
+                            <StackPanel>
+                                <TextBlock Text="🎬 Демонстрация работы приемников:" 
+                                           FontWeight="Bold" 
+                                           Foreground="#5D4E75"
+                                           Margin="0,0,0,10"/>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,10">
+                                    <Button Content="🚀 Запустить innerHTML" Style="{StaticResource ActionButton}" Margin="5" Click="StartInnerHtmlDemo"/>
+                                    <Button Content="⏹️ Остановить" Style="{StaticResource StopButton}" Margin="5" Click="StopDemo"/>
+                                    <Button Content="🔄 Сброс" Style="{StaticResource ResetButton}" Margin="5" Click="ResetDemo"/>
+                                </StackPanel>
+                                <Border x:Name="InnerHtmlDemoArea" Background="#F0EDF5" CornerRadius="5" Padding="10" Margin="0,10" BorderBrush="#E0DAEB" BorderThickness="1">
+                                    <TextBlock Text="Область для демонстрации innerHTML атаки..." 
+                                               Foreground="#5D4E75" 
+                                               TextAlignment="Center"/>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- PoC Демонстрация -->
+            <TabItem Header="⚡ PoC Эксплойты" Style="{StaticResource TabItemStyle}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="20">
+                        <TextBlock Text="Демонстрация Proof-of-Concept" 
+                                   FontSize="24" 
+                                   FontWeight="Bold" 
+                                   Foreground="#8B5FBF"
+                                   Margin="0,0,0,15"/>
+
+                        <Border Background="#F0EDF5" CornerRadius="8" Padding="15" Margin="0,0,0,15" BorderBrush="#E0DAEB" BorderThickness="1">
+                            <StackPanel>
+                                <TextBlock Text="Примеры вредоносных векторов:" 
+                                           FontWeight="Bold" 
+                                           Foreground="#5D4E75"
+                                           Margin="0,0,0,10"/>
+
+                                <TextBox Text="#&lt;img src=x onerror=alert(document.domain)&gt;" 
+                                         Background="White" 
+                                         Foreground="#9C6FCF" 
+                                         BorderThickness="1"
+                                         BorderBrush="#E0DAEB"
+                                         FontFamily="Consolas"
+                                         Padding="10"
+                                         IsReadOnly="True"
+                                         Margin="0,5"/>
+
+                                <TextBox Text="#javascript:alert(1)" 
+                                         Background="White" 
+                                         Foreground="#9C6FCF" 
+                                         BorderThickness="1"
+                                         BorderBrush="#E0DAEB"
+                                         FontFamily="Consolas"
+                                         Padding="10"
+                                         IsReadOnly="True"
+                                         Margin="0,5"/>
+
+                                <TextBox Text="?q=&lt;svg onload=eval(atob('YWxlcnQoMSk='))&gt;" 
+                                         Background="White" 
+                                         Foreground="#9C6FCF" 
+                                         BorderThickness="1"
+                                         BorderBrush="#E0DAEB"
+                                         FontFamily="Consolas"
+                                         Padding="10"
+                                         IsReadOnly="True"
+                                         Margin="0,5"/>
+                            </StackPanel>
+                        </Border>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                                <TextBlock Text="🔍 Цепочка атаки:" 
+                                           FontWeight="Bold" 
+                                           Foreground="#5D4E75"
+                                           Margin="0,0,0,10"/>
+                                <Border Background="White" CornerRadius="5" Padding="15" BorderBrush="#E0DAEB" BorderThickness="1">
+                                    <TextBlock Text="Источник → Обработка → Приёмник" 
+                                               Foreground="#7A5BA6" 
+                                               FontFamily="Consolas"
+                                               TextAlignment="Center"/>
+                                </Border>
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1" Margin="10,0,0,0">
+                                <TextBlock Text="🎯 Воздействие:" 
+                                           FontWeight="Bold" 
+                                           Foreground="#5D4E75"
+                                           Margin="0,0,0,10"/>
+                                <Border Background="White" CornerRadius="5" Padding="15" BorderBrush="#E0DAEB" BorderThickness="1">
+                                    <TextBlock Text="Кража localStorage/sessionStorage" 
+                                               Foreground="#9C6FCF" 
+                                               FontFamily="Consolas"/>
+                                </Border>
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- Интерактивная демонстрация -->
+                        <Border Background="#F8F7FC" CornerRadius="8" Padding="15" Margin="0,15,0,0" BorderBrush="#E0DAEB" BorderThickness="1">
+                            <StackPanel>
+                                <TextBlock Text="🎮 Интерактивная демонстрация XSS:" 
+                                           FontWeight="Bold" 
+                                           Foreground="#5D4E75"
+                                           Margin="0,0,0,10"/>
+
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,10">
+                                    <Button Content="🚀 Начать атаку" Style="{StaticResource ActionButton}" Margin="5" Click="StartXssAttack"/>
+                                    <Button Content="⏹️ Остановить" Style="{StaticResource StopButton}" Margin="5" Click="StopXssAttack"/>
+                                    <Button Content="🛡️ Защита" Style="{StaticResource AnimatedButton}" Margin="5" Click="EnableProtection"/>
+                                </StackPanel>
+
+                                <Border x:Name="XssDemoArea" Background="#F0EDF5" CornerRadius="5" Padding="15" Margin="0,10" Height="80" BorderBrush="#E0DAEB" BorderThickness="1">
+                                    <TextBlock x:Name="XssDemoText" 
+                                               Text="Здесь будет демонстрироваться XSS атака..." 
+                                               Foreground="#5D4E75" 
+                                               TextAlignment="Center"
+                                               VerticalAlignment="Center"/>
+                                </Border>
+
+                                <ProgressBar x:Name="AttackProgress" 
+                                             Minimum="0" 
+                                             Maximum="100" 
+                                             Height="10" 
+                                             Margin="0,10"
+                                             Foreground="#8B5FBF"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- Анализ защит -->
+            <TabItem Header="🛡️ Механизмы защиты" Style="{StaticResource TabItemStyle}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="20">
+                        <TextBlock Text="Современные механизмы защиты" 
+                                   FontSize="24" 
+                                   FontWeight="Bold" 
+                                   Foreground="#8B5FBF"
+                                   Margin="0,0,0,15"/>
+
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <!-- CSP -->
+                            <Border Grid.Row="0" Grid.Column="0" 
+                                    Background="#F0EDF5" 
+                                    CornerRadius="8" 
+                                    Padding="15" 
+                                    Margin="0,0,10,10"
+                                    BorderBrush="#E0DAEB" BorderThickness="1">
+                                <StackPanel>
+                                    <TextBlock Text="🚫 Content Security Policy" 
+                                               FontWeight="Bold" 
+                                               Foreground="#7A5BA6"
+                                               Margin="0,0,0,10"/>
+                                    <TextBlock Text="script-src 'self'" Foreground="#5D4E75" FontFamily="Consolas"/>
+                                    <TextBlock Text="unsafe-eval" Foreground="#9C6FCF" FontFamily="Consolas"/>
+                                    <TextBlock Text="unsafe-inline" Foreground="#9C6FCF" FontFamily="Consolas"/>
+                                    <TextBlock Text="strict-dynamic" Foreground="#7A5BA6" FontFamily="Consolas"/>
+
+                                    <Button Content="🧪 Тестировать CSP" 
+                                            Style="{StaticResource AnimatedButton}" 
+                                            Margin="0,10,0,0"
+                                            Click="TestCSP"/>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Trusted Types -->
+                            <Border Grid.Row="0" Grid.Column="1" 
+                                    Background="#F0EDF5" 
+                                    CornerRadius="8" 
+                                    Padding="15" 
+                                    Margin="10,0,0,10"
+                                    BorderBrush="#E0DAEB" BorderThickness="1">
+                                <StackPanel>
+                                    <TextBlock Text="🔒 Trusted Types" 
+                                               FontWeight="Bold" 
+                                               Foreground="#7A5BA6"
+                                               Margin="0,0,0,10"/>
+                                    <TextBlock Text="require-trusted-types-for 'script'" 
+                                               Foreground="#5D4E75" 
+                                               FontFamily="Consolas"/>
+                                    <TextBlock Text="trusted-types policyName" 
+                                               Foreground="#5D4E75" 
+                                               FontFamily="Consolas"/>
+
+                                    <Button Content="🧪 Тестировать TT" 
+                                            Style="{StaticResource AnimatedButton}" 
+                                            Margin="0,10,0,0"
+                                            Click="TestTrustedTypes"/>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Методы обхода -->
+                            <Border Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2"
+                                    Background="#F8F7FC" 
+                                    CornerRadius="8" 
+                                    Padding="15" 
+                                    Margin="0,10,0,0"
+                                    BorderBrush="#E0DAEB" BorderThickness="1">
+                                <StackPanel>
+                                    <TextBlock Text="⚠️ Методы обхода защит" 
+                                               FontWeight="Bold" 
+                                               Foreground="#9C6FCF"
+                                               Margin="0,0,0,10"/>
+                                    <TextBlock Text="Function(), new Function() - динамическая генерация кода" 
+                                               Foreground="#5D4E75" 
+                                               FontFamily="Consolas"/>
+                                    <TextBlock Text="script-src 'unsafe-inline' - уязвимые политики" 
+                                               Foreground="#5D4E75" 
+                                               FontFamily="Consolas"/>
+
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,10">
+                                        <Button Content="🚀 Демо обхода" Style="{StaticResource ActionButton}" Margin="5" Click="StartBypassDemo"/>
+                                        <Button Content="⏹️ Стоп" Style="{StaticResource StopButton}" Margin="5" Click="StopBypassDemo"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- Стратегия защиты -->
+            <TabItem Header="📋 Рекомендации" Style="{StaticResource TabItemStyle}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="20">
+                        <TextBlock Text="Стратегия защиты" 
+                                   FontSize="24" 
+                                   FontWeight="Bold" 
+                                   Foreground="#8B5FBF"
+                                   Margin="0,0,0,15"/>
+
+                        <StackPanel>
+                            <StackPanel Margin="0,5">
+                                <TextBlock Text="✅ Избегание опасных приёмников" 
+                                           FontWeight="Bold" 
+                                           Foreground="#7A5BA6"/>
+                                <TextBlock Text="Замена innerHTML на textContent" 
+                                           Foreground="#5D4E75" 
+                                           Margin="20,2,0,0"/>
+                            </StackPanel>
+
+                            <StackPanel Margin="0,5">
+                                <TextBlock Text="✅ Валидация источников" 
+                                           FontWeight="Bold" 
+                                           Foreground="#7A5BA6"/>
+                                <TextBlock Text="Строгая проверка location.hash, search" 
+                                           Foreground="#5D4E75" 
+                                           Margin="20,2,0,0"/>
+                            </StackPanel>
+
+                            <StackPanel Margin="0,5">
+                                <TextBlock Text="✅ Использование CSP" 
+                                           FontWeight="Bold" 
+                                           Foreground="#7A5BA6"/>
+                                <TextBlock Text="С nonce или strict-dynamic, без unsafe-inline" 
+                                           Foreground="#5D4E75" 
+                                           Margin="20,2,0,0"/>
+                            </StackPanel>
+
+                            <StackPanel Margin="0,5">
+                                <TextBlock Text="✅ Внедрение Trusted Types" 
+                                           FontWeight="Bold" 
+                                           Foreground="#7A5BA6"/>
+                                <TextBlock Text="Политики для innerHTML, eval" 
+                                           Foreground="#5D4E75" 
+                                           Margin="20,2,0,0"/>
+                            </StackPanel>
+
+                            <StackPanel Margin="0,5">
+                                <TextBlock Text="✅ Современные фреймворки" 
+                                           FontWeight="Bold" 
+                                           Foreground="#7A5BA6"/>
+                                <TextBlock Text="React, Angular - изолируют данные по умолчанию" 
+                                           Foreground="#5D4E75" 
+                                           Margin="20,2,0,0"/>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <!-- Симуляция внедрения защиты -->
+                        <Border Background="#F0EDF5" CornerRadius="8" Padding="15" Margin="0,15,0,0" BorderBrush="#E0DAEB" BorderThickness="1">
+                            <StackPanel>
+                                <TextBlock Text="🔧 Симуляция внедрения защиты:" 
+                                           FontWeight="Bold" 
+                                           Foreground="#5D4E75"
+                                           Margin="0,0,0,10"/>
+
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,10">
+                                    <Button Content="🚀 Включить CSP" Style="{StaticResource ActionButton}" Margin="5" Click="EnableCSP"/>
+                                    <Button Content="🔒 Включить Trusted Types" Style="{StaticResource ActionButton}" Margin="5" Click="EnableTrustedTypes"/>
+                                    <Button Content="🔄 Сброс защиты" Style="{StaticResource ResetButton}" Margin="5" Click="ResetProtection"/>
+                                </StackPanel>
+
+                                <Border x:Name="ProtectionStatus" Background="White" CornerRadius="5" Padding="15" Margin="0,10" BorderBrush="#E0DAEB" BorderThickness="1">
+                                    <TextBlock x:Name="ProtectionStatusText" 
+                                               Text="Статус защиты: Неактивен" 
+                                               Foreground="#5D4E75" 
+                                               TextAlignment="Center"/>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Background="#F0EDF5" CornerRadius="8" Padding="15" Margin="0,15,0,0" BorderBrush="#E0DAEB" BorderThickness="1">
+                            <StackPanel>
+                                <TextBlock Text="📚 Рекомендуемые ресурсы:" 
+                                           FontWeight="Bold" 
+                                           Foreground="#5D4E75"
+                                           Margin="0,0,0,10"/>
+                                <TextBlock Text="• OWASP DOM-based XSS Prevention Cheat Sheet" 
+                                           Foreground="#5D4E75"/>
+                                <TextBlock Text="• Google's Trusted Types Guide" 
+                                           Foreground="#5D4E75"/>
+                                <TextBlock Text="• PortSwigger Web Security Academy" 
+                                           Foreground="#5D4E75"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- Отчёт -->
+            <TabItem Header="📊 Отчёт" Style="{StaticResource TabItemStyle}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="20">
+                        <TextBlock Text="Детальный отчёт анализа" 
+                                   FontSize="24" 
+                                   FontWeight="Bold" 
+                                   Foreground="#8B5FBF"
+                                   Margin="0,0,0,15"/>
+
+                        <Border Background="#F0EDF5" CornerRadius="8" Padding="20" BorderBrush="#E0DAEB" BorderThickness="1">
+                            <StackPanel>
+                                <TextBlock Text="CVSS 3.1 Оценка рисков:" 
+                                           FontWeight="Bold" 
+                                           Foreground="#5D4E75"
+                                           Margin="0,0,0,10"/>
+
+                                <Grid Margin="0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <Border Grid.Column="0" Background="White" CornerRadius="5" Padding="10" Margin="5" BorderBrush="#E0DAEB" BorderThickness="1">
+                                        <TextBlock Text="Вектор: Network" 
+                                                   Foreground="#7A5BA6" 
+                                                   HorizontalAlignment="Center"/>
+                                    </Border>
+
+                                    <Border Grid.Column="1" Background="White" CornerRadius="5" Padding="10" Margin="5" BorderBrush="#E0DAEB" BorderThickness="1">
+                                        <TextBlock Text="Сложность: Low" 
+                                                   Foreground="#9C6FCF" 
+                                                   HorizontalAlignment="Center"/>
+                                    </Border>
+
+                                    <Border Grid.Column="2" Background="White" CornerRadius="5" Padding="10" Margin="5" BorderBrush="#E0DAEB" BorderThickness="1">
+                                        <TextBlock Text="Воздействие: High" 
+                                                   Foreground="#D4AF37" 
+                                                   HorizontalAlignment="Center"/>
+                                    </Border>
+                                </Grid>
+
+                                <TextBlock Text="Выводы:" 
+                                           FontWeight="Bold" 
+                                           Foreground="#5D4E75"
+                                           Margin="0,20,0,10"/>
+
+                                <TextBlock Text="DOM-based XSS представляет критическую угрозу безопасности веб-приложений. В отличие от традиционных XSS, уязвимость существует исключительно на стороне клиента, что усложняет её обнаружение стандартными средствами защиты. Современные механизмы, такие как Content Security Policy и Trusted Types, обеспечивают эффективную защиту, но требуют правильной настройки и постоянного мониторинга." 
+                                           Foreground="#5D4E75" 
+                                           TextWrapping="Wrap"
+                                           Margin="0,0,0,15"/>
+
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,10">
+                                    <Button Content="📥 Экспорт отчёта в PDF" 
+                                            Style="{StaticResource AnimatedButton}"
+                                            Margin="5"/>
+                                    <Button Content="🔄 Обновить данные" 
+                                            Style="{StaticResource ActionButton}"
+                                            Margin="5"/>
+                                    <Button Content="🚀 Запустить анализ" 
+                                            Style="{StaticResource ActionButton}"
+                                            Margin="5"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+        </TabControl>
+
+        <!-- Footer -->
+        <Border Grid.Row="2" Background="#8B5FBF" Padding="10">
+            <TextBlock Text="Информационная безопасность • DOM-based XSS Анализ • 2024" 
+                       Foreground="White" 
+                       FontSize="10" 
+                       HorizontalAlignment="Center"/>
+        </Border>
+    </Grid>
+</Window>
